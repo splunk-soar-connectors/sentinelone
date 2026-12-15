@@ -1,4 +1,3 @@
-# File: __init__.py
 # Copyright (c) SentinelOne, 2018-2026
 
 
