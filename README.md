@@ -8,6 +8,37 @@ Minimum Product Version: 7.0.0
 
 This app integrates with the SentinelOne Singularity platform to perform prevention, detection, remediation, and forensic endpoint management tasks
 
+## Console access
+
+Configure the SentinelOne management console URL and an API token with access
+to the assets and operations used by your playbooks. HTTPS uses port 443 by
+default. An HTTP console URL uses port 80.
+
+## Threat ingestion
+
+Scheduled polling continues from the saved legacy checkpoint when upgrading an
+existing asset. The scheduled API page-size setting controls the records per
+page. Scheduled polling follows all pages in the checkpoint window.
+
+Poll Now uses the last 24 hours and stops after the requested number of distinct
+containers. SentinelOne polling uses its own time window and ignores SOAR's
+source ID, start time, end time, and artifact count controls.
+
+## Export action results
+
+The export actions return a SentinelOne download URL. Read the URL from
+`action_result.data.*.url` in a playbook.
+
+## Make request
+
+Use a relative console path such as `/web/api/v2.1/accounts`. The connector
+authenticates to the management console configured on the asset.
+
+The action returns the HTTP status and response text, including vendor
+error responses. Use the status code in playbook conditions. Setting either the
+asset's certificate verification or the request's SSL verification to false
+disables certificate verification for that request.
+
 ### Configuration variables
 
 This table lists the configuration variables required to operate SentinelOne. These variables are specified when configuring a SentinelOne asset in Splunk SOAR.
@@ -17,57 +48,95 @@ VARIABLE | REQUIRED | TYPE | DESCRIPTION
 **sentinelone_console_url** | required | string | SentinelOne Console URL |
 **sentinelone_api_token** | required | password | SentinelOne API Token |
 **verify_server_cert** | optional | boolean | Verify server SSL certificate |
-**max_containers** | required | numeric | Maximum Number of Containers to Ingest (limit=1000) |
+**max_containers** | required | numeric | SentinelOne API page size for scheduled polling (up to 1000) |
 
 ### Supported Actions
 
-[test connectivity](#action-test-connectivity) - Validate the asset configuration for connectivity using supplied configuration <br>
-[block hash](#action-block-hash) - Add a file hash to the global blocklist <br>
-[unblock hash](#action-unblock-hash) - Remove a hash from the global blocklist <br>
-[quarantine device](#action-quarantine-device) - Quarantine an endpoint <br>
-[unquarantine device](#action-unquarantine-device) - Unquarantine an endpoint <br>
-[mitigate threat](#action-mitigate-threat) - Mitigate an identified threat <br>
 [abort scan](#action-abort-scan) - Stop a Full Disk Scan on endpoint/agent <br>
-[shutdown endpoint](#action-shutdown-endpoint) - Shutdown an endpoint <br>
+[add threat note](#action-add-threat-note) - Add a threat note to multiple threats <br>
+[block hash](#action-block-hash) - Add a file hash to the global blocklist <br>
 [broadcast message](#action-broadcast-message) - Send a Message through the Agents that users can see <br>
+[create firewall rule](#action-create-firewall-rule) - Create a Firewall Control rule <br>
+[download from cloud](#action-download-from-cloud) - Download threat file from cloud <br>
+[export mitigation report](#action-export-mitigation-report) - Export the mitigation report of threat <br>
+[export threat timeline](#action-export-threat-timeline) - Export a threat's timeline <br>
+[export threats](#action-export-threats) - Export data of threats <br>
 [get file](#action-get-file) - Fetch files from endpoints to analyze the root of threats <br>
+[fetch firewall logs](#action-fetch-firewall-logs) - Enable endpoint firewall event reporting to the local log and SentinelOne console <br>
 [fetch firewall rules](#action-fetch-firewall-rules) - Fetch the firewall rules <br>
-[fetch firewall logs](#action-fetch-firewall-logs) - Fetch the firewall logs <br>
-[scan endpoint](#action-scan-endpoint) - Start a Full Disk Scan on endpoint/agent <br>
-[get endpoint info](#action-get-endpoint-info) - Get detailed information about an endpoint/agent <br>
-[get threat info](#action-get-threat-info) - Get detailed information about a threat <br>
+[fetch threat file](#action-fetch-threat-file) - Fetch a file associated with the threat <br>
 [list applications](#action-list-applications) - Get the applications, and their data, installed on endpoints <br>
 [get cves](#action-get-cves) - Get known CVEs for applications that are installed on endpoints with Application Risk-enabled Agents <br>
 [get devicecontrol events](#action-get-devicecontrol-events) - Get the data of Device Control events on Windows and macOS endpoints <br>
+[get endpoint info](#action-get-endpoint-info) - Get detailed information about an endpoint/agent <br>
 [list firewall rules](#action-list-firewall-rules) - Get the Firewall Control rules for a scope specified <br>
-[create firewall rule](#action-create-firewall-rule) - Create a Firewall Control rule <br>
-[hash reputation](#action-hash-reputation) - Get the reputation of a hash, given the required SHA1 <br>
+[get threat info](#action-get-threat-info) - Get detailed information about a threat <br>
 [get threat notes](#action-get-threat-notes) - Get the threat notes <br>
-[add threat note](#action-add-threat-note) - Add a threat note to multiple threats <br>
-[export threat timeline](#action-export-threat-timeline) - Export a threat's timeline <br>
-[export mitigation report](#action-export-mitigation-report) - Export the mitigation report of threat <br>
-[export threats](#action-export-threats) - Export data of threats <br>
-[fetch threat file](#action-fetch-threat-file) - Fetch a file associated with the threat <br>
-[update threat analystverdict](#action-update-threat-analystverdict) - Change the verdict of a threat, as determined by a Console user <br>
 [get threat timeline](#action-get-threat-timeline) - Get a threat's timeline <br>
+[hash reputation](#action-hash-reputation) - Get the reputation of a hash, given the required SHA1 <br>
+[mitigate threat](#action-mitigate-threat) - Mitigate an identified threat <br>
+[quarantine device](#action-quarantine-device) - Quarantine an endpoint <br>
+[scan endpoint](#action-scan-endpoint) - Start a Full Disk Scan on endpoint/agent <br>
+[shutdown endpoint](#action-shutdown-endpoint) - Shutdown an endpoint <br>
+[unblock hash](#action-unblock-hash) - Remove a hash from the global blocklist <br>
+[unquarantine device](#action-unquarantine-device) - Unquarantine an endpoint <br>
+[update threat analystverdict](#action-update-threat-analystverdict) - Change the verdict of a threat, as determined by a Console user <br>
 [update threat incident](#action-update-threat-incident) - Update the incident details of a threat <br>
-[download from cloud](#action-download-from-cloud) - Download threat file from cloud <br>
-[on poll](#action-on-poll) - Callback action for the on_poll ingest functionality
+[on poll](#action-on-poll) - Ingest SentinelOne threats. Poll Now honors container count. Source ID, time filters, and artifact count are ignored. <br>
+[test connectivity](#action-test-connectivity) - test connectivity <br>
+[make request](#action-make-request) - Send an authenticated HTTP request to the configured SentinelOne console.
 
-## action: 'test connectivity'
+## action: 'abort scan'
 
-Validate the asset configuration for connectivity using supplied configuration
+Stop a Full Disk Scan on endpoint/agent
 
-Type: **test** <br>
-Read only: **True**
+Type: **generic** <br>
+Read only: **False**
 
 #### Action Parameters
 
-No parameters are required for this action
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to abort scan | string | `host name` `ip` |
 
 #### Action Output
 
-No Output
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'add threat note'
+
+Add a threat note to multiple threats
+
+Type: **generic** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**s1_threat_ids** | required | The S1 Threat IDs for specific threats (comma separated values) | string | `sentinelone s1 threat ids` |
+**note** | required | Threat Note text | string | |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.s1_threat_ids | string | `sentinelone s1 threat ids` | |
+action_result.parameter.note | string | | |
+action_result.summary.s1_threat_ids | string | | |
+action_result.summary.note | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'block hash'
 
@@ -88,167 +157,17 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.hash | string | `sha1` | |
 action_result.parameter.description | string | | |
 action_result.parameter.os_family | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'unblock hash'
-
-Remove a hash from the global blocklist
-
-Type: **correct** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**hash** | required | Hash of a file to remove from the blocklist | string | `sha1` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.hash | string | `sha1` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'quarantine device'
-
-Quarantine an endpoint
-
-Type: **contain** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to quarantine | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'unquarantine device'
-
-Unquarantine an endpoint
-
-Type: **correct** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to unquarantine | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'mitigate threat'
-
-Mitigate an identified threat
-
-Type: **generic** <br>
-Read only: **False**
-
-Mitigate threats such as <b>kill</b>, <b>quarantine</b>, <b>remediate</b>, or <b>rollback-remediation</b>.
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**s1_threat_id** | required | The threat ID | string | `sentinelone s1 threat id` |
-**action** | required | Allowed values include: kill, quarantine, un-quarantine, remediate and rollback-remediation | string | |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.parameter.action | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'abort scan'
-
-Stop a Full Disk Scan on endpoint/agent
-
-Type: **generic** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to abort scan | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'shutdown endpoint'
-
-Shutdown an endpoint
-
-Type: **generic** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to shutdown | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
+action_result.summary.hash | string | | |
+action_result.summary.description | string | | |
+action_result.summary.site_id | string | | |
+action_result.summary.completed_site_ids.\* | string | | |
+action_result.summary.failed_site_id | string | | |
+action_result.summary.unattempted_site_ids.\* | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -270,380 +189,13 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.ip_hostname | string | `host name` `ip` | |
 action_result.parameter.message | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get file'
-
-Fetch files from endpoints to analyze the root of threats
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**file_path** | required | The file path of an endpoint | string | `file path` |
-**password** | required | Password | string | |
-**ip_hostname** | required | The IP or hostname of an endpoint to fetch file | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.file_path | string | `file path` | |
-action_result.parameter.password | string | | |
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'fetch firewall rules'
-
-Fetch the firewall rules
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to fetch firewall rules | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'fetch firewall logs'
-
-Fetch the firewall logs
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to fetch firewall logs | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'scan endpoint'
-
-Start a Full Disk Scan on endpoint/agent
-
-Type: **generic** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to scan | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get endpoint info'
-
-Get detailed information about an endpoint/agent
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to get information | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data.\*.data.\*.agentVersion | string | | |
-action_result.data.\*.data.\*.scanStatus | string | | finished |
-action_result.data.\*.data.\*.scanStartedAt | string | | |
-action_result.data.\*.data.\*.scanFinishedAt | string | | |
-action_result.data.\*.data.\*.infected | boolean | | True False |
-action_result.data.\*.data.\*.isActive | boolean | | True False |
-action_result.data.\*.data.\*.isUpToDate | boolean | | True False |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.data.\*.data.\*.threatRebootRequired | boolean | | True False |
-action_result.data.\*.data.\*.networkStatus | string | | |
-action_result.data.\*.data.\*.activeThreats | numeric | | |
-action_result.data.\*.data.\*.domain | string | `domain` | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get threat info'
-
-Get detailed information about a threat
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.data.\*.data.\*.threatInfo.mitigationStatusDescription | string | | |
-action_result.data.\*.data.\*.threatInfo.threatName | string | | |
-action_result.data.\*.data.\*.threatInfo.confidenceLevel | string | | |
-action_result.data.\*.data.\*.agentRealtimeInfo.agentComputerName | string | `host name` | |
-action_result.data.\*.data.\*.threatInfo.incidentStatusDescription | string | | |
-action_result.data.\*.data.\*.threatInfo.analystVerdictDescription | string | | |
-action_result.data.\*.data.\*.threatInfo.createdAt | string | | |
-action_result.data.\*.data.\*.threatInfo.engines | string | | |
-action_result.data.\*.data.\*.threatInfo.initiatedByDescription | string | | |
-action_result.data.\*.data.\*.threatInfo.classification | string | | |
-action_result.data.\*.data.\*.agentDetectionInfo.agentVersion | string | | |
-action_result.data.\*.data.\*.agentRealtimeInfo.agentVersion | string | | |
-action_result.data.\*.data.\*.mitigationStatus.\*.action | string | | |
-action_result.data.\*.data.\*.threatInfo.pendingActions | boolean | | True False |
-action_result.data.\*.data.\*.threatInfo.rebootRequired | boolean | | True False |
-action_result.data.\*.data.\*.threatInfo.failedActions | boolean | | True False |
-action_result.data.\*.data.\*.agentDetectionInfo.agentMitigationMode | string | | |
-action_result.data.\*.data.\*.threatInfo.mitigatedPreemptively | boolean | | True False |
-action_result.data.\*.data.\*.threatInfo.externalTicketExists | boolean | | True False |
-action_result.data.\*.data.\*.threatInfo.sha1 | string | `sha1` | |
-action_result.data.\*.data.\*.agentRealtimeInfo.agentOsRevision | string | | |
-action_result.data.\*.data.\*.threatInfo.automaticallyResolved | boolean | | True False |
-action_result.data.\*.data.\*.threatInfo.detectionType | string | | |
-action_result.data.\*.data.\*.threatInfo.filePath | string | `file path` | |
-action_result.data.\*.data.\*.threatInfo.maliciousProcessArguments | string | | |
-action_result.data.\*.data.\*.threatInfo.storyline | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'list applications'
-
-Get the applications, and their data, installed on endpoints
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | optional | The IP or hostname of an endpoint to get applications | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data.\*.data.\*.agentComputerName | string | `host name` | |
-action_result.data.\*.data.\*.agentDomain | string | `domain` | |
-action_result.data.\*.data.\*.agentId | string | | |
-action_result.data.\*.data.\*.agentInfected | boolean | | True False |
-action_result.data.\*.data.\*.agentIsActive | boolean | | True False |
-action_result.data.\*.data.\*.agentIsDecommissioned | boolean | | True False |
-action_result.data.\*.data.\*.agentMachineType | string | | |
-action_result.data.\*.data.\*.agentNetworkStatus | string | | |
-action_result.data.\*.data.\*.agentOperationalState | string | | |
-action_result.data.\*.data.\*.agentOsType | string | | |
-action_result.data.\*.data.\*.agentUuid | string | | |
-action_result.data.\*.data.\*.agentVersion | string | | |
-action_result.data.\*.data.\*.createdAt | string | | |
-action_result.data.\*.data.\*.id | string | | |
-action_result.data.\*.data.\*.installedAt | string | | |
-action_result.data.\*.data.\*.name | string | | |
-action_result.data.\*.data.\*.osType | string | | |
-action_result.data.\*.data.\*.publisher | string | | |
-action_result.data.\*.data.\*.riskLevel | string | | |
-action_result.data.\*.data.\*.signed | boolean | | True False |
-action_result.data.\*.data.\*.size | numeric | | |
-action_result.data.\*.data.\*.type | string | | |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.data.\*.data.\*.agentVersion | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get cves'
-
-Get known CVEs for applications that are installed on endpoints with Application Risk-enabled Agents
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-No parameters are required for this action
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.data.\*.data.\*.description | string | | |
-action_result.data.\*.data.\*.publishedAt | string | | |
-action_result.data.\*.data.\*.link | string | | |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.data.\*.data.\*.score | numeric | | |
-action_result.data.\*.data.\*.createdAt | string | | |
-action_result.data.\*.data.\*.riskLevel | string | | |
-action_result.data.\*.data.\*.cveId | string | | |
-action_result.data.\*.data.\*.id | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get devicecontrol events'
-
-Get the data of Device Control events on Windows and macOS endpoints
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**ip_hostname** | required | The IP or hostname of an endpoint to get information | string | `host name` `ip` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data.\*.data.\*.agentId | string | | |
-action_result.data.\*.data.\*.computerName | string | | |
-action_result.data.\*.data.\*.createdAt | string | | |
-action_result.data.\*.data.\*.deviceClass | string | | |
-action_result.data.\*.data.\*.deviceName | string | | |
-action_result.data.\*.data.\*.eventId | string | | |
-action_result.data.\*.data.\*.eventTime | string | | |
-action_result.data.\*.data.\*.eventType | string | | |
-action_result.data.\*.data.\*.id | string | | |
-action_result.data.\*.data.\*.interface | string | | |
-action_result.data.\*.data.\*.lastLoggedInUserName | string | `user name` | |
-action_result.data.\*.data.\*.lmpVersion | string | | |
-action_result.data.\*.data.\*.minorClass | string | | |
-action_result.data.\*.data.\*.productId | string | | |
-action_result.data.\*.data.\*.profileUuids | string | | |
-action_result.data.\*.data.\*.ruleId | string | | |
-action_result.data.\*.data.\*.serviceClass | string | | |
-action_result.data.\*.data.\*.uId | string | | |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.data.\*.data.\*.vendorId | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'list firewall rules'
-
-Get the Firewall Control rules for a scope specified
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-No parameters are required for this action
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.data.\*.data.\*.action | string | | |
-action_result.data.\*.data.\*.application.type | string | | |
-action_result.data.\*.data.\*application.values | string | | |
-action_result.data.\*.data.\*.createdAt | string | | |
-action_result.data.\*.data.\*.creator | string | | |
-action_result.data.\*.data.\*.creatorId | string | | |
-action_result.data.\*.data.\*.description | string | | |
-action_result.data.\*.data.\*.direction | string | | |
-action_result.data.\*.data.\*.editable | boolean | | True False |
-action_result.data.\*.data.\*.id | string | | |
-action_result.data.\*.data.\*.localHost.type | string | | |
-action_result.data.\*.data.\*.localHost.values | string | | |
-action_result.data.\*.data.\*.localPort.type | string | | |
-action_result.data.\*.data.\*.localPort.values | string | | |
-action_result.data.\*.data.\*.location.type | string | | |
-action_result.data.\*.data.\*.location.values | string | | |
-action_result.data.\*.data.\*.name | string | `firewall rule name` | |
-action_result.data.\*.data.\*.order | numeric | | |
-action_result.data.\*.data.\*.osType | string | | |
-action_result.data.\*.data.\*.osTypes | string | | |
-action_result.data.\*.data.\*.protocol | string | | |
-action_result.data.\*.data.\*.remoteHost.type | string | | |
-action_result.data.\*.data.\*.remoteHost.values | string | | |
-action_result.data.\*.data.\*.remoteHosts.\*.type | string | | |
-action_result.data.\*.data.\*.remoteHosts.\*.values | string | | |
-action_result.data.\*.data.\*.remotePort.type | string | | |
-action_result.data.\*.data.\*.remotePort.values | string | | |
-action_result.data.\*.data.\*.ruleCategory | string | | |
-action_result.data.\*.data.\*.scope | string | | |
-action_result.data.\*.data.\*.scopeId | string | | |
-action_result.data.\*.data.\*.status | string | | |
-action_result.data.\*.data.\*.tag | string | | |
-action_result.data.\*.data.\*.tagIds | string | | |
-action_result.data.\*.data.\*.tagNames | string | | |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+action_result.summary.message | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -668,46 +220,25 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.rule_name | string | `firewall rule name` | |
 action_result.parameter.tag_ids | string | | |
 action_result.parameter.description | string | | |
 action_result.parameter.type | string | | |
 action_result.parameter.value | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
+action_result.summary.rule_name | string | | |
+action_result.summary.description | string | | |
+action_result.summary.type | string | | |
+action_result.summary.value | string | | |
+action_result.summary.site_ids.\* | string | | |
+action_result.summary.tag_ids | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
-## action: 'hash reputation'
+## action: 'download from cloud'
 
-Get the reputation of a hash, given the required SHA1
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**hash** | required | Hash of a file to get the reputation | string | `sha1` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.hash | string | `sha1` | |
-action_result.data.\*.data.\*.data.\*.rank | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get threat notes'
-
-Get the threat notes
+Download threat file from cloud
 
 Type: **investigate** <br>
 Read only: **True**
@@ -722,69 +253,12 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.data.\*.data.\*.createdAt | string | | |
-action_result.data.\*.data.\*.creator | string | | |
-action_result.data.\*.data.\*.creatorId | string | | |
-action_result.data.\*.data.\*.edited | boolean | | True False |
-action_result.data.\*.data.\*.id | string | | |
-action_result.data.\*.data.\*.text | string | | |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'add threat note'
-
-Add a threat note to multiple threats
-
-Type: **generic** <br>
-Read only: **False**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**s1_threat_ids** | required | The S1 Threat IDs for specific threats (comma separated values) | string | `sentinelone s1 threat ids` |
-**note** | required | Threat Note text | string | |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_ids | string | `sentinelone s1 threat ids` | |
-action_result.parameter.note | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'export threat timeline'
-
-Export a threat's timeline
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.data.\*.data.\*.url | string | `url` | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
+action_result.data.\*.data.fileName | string | `file name` | |
+action_result.data.\*.data.downloadUrl | string | `url` | |
+action_result.summary.s1_threat_id | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -805,11 +279,36 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.data.\*.data.\*.url | string | `url` | |
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
 action_result.message | string | | |
-action_result.summary | string | | |
+action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
+action_result.data.\*.url | string | `url` | |
+action_result.summary.s1_threat_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'export threat timeline'
+
+Export a threat's timeline
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
+action_result.data.\*.url | string | `url` | |
+action_result.summary.s1_threat_id | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -830,11 +329,93 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
-action_result.parameter.ip_hostname | string | `host name` `ip` | |
-action_result.data.\*.data.\*.url | string | `url` | |
-action_result.status | string | | success failed |
+action_result.status | string | | success failure |
 action_result.message | string | | |
-action_result.summary | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.data.\*.url | string | `url` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get file'
+
+Fetch files from endpoints to analyze the root of threats
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**file_path** | required | The file path of an endpoint | string | `file path` |
+**password** | required | Password | password | |
+**ip_hostname** | required | The IP or hostname of an endpoint to fetch file | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.file_path | string | `file path` | |
+action_result.parameter.password | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+action_result.summary.file_path | string | | |
+action_result.summary.download_url | string | `url` | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'fetch firewall logs'
+
+Enable endpoint firewall event reporting to the local log and SentinelOne console
+
+Type: **investigate** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of the endpoint whose firewall event reporting to enable | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'fetch firewall rules'
+
+Fetch the firewall rules
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to fetch firewall rules | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -850,19 +431,543 @@ Read only: **True**
 PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 --------- | -------- | ----------- | ---- | --------
 **s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
-**password** | required | Password | string | |
+**password** | required | Password | password | |
 
 #### Action Output
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
 action_result.parameter.password | string | | |
+action_result.summary.s1_threat_id | string | | |
 action_result.summary.threat_file_download_url | string | `url` | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'list applications'
+
+Get the applications, and their data, installed on endpoints
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | optional | The IP or hostname of an endpoint to get applications | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
 action_result.message | string | | |
-action_result.summary | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.data.\*.data.\*.agentComputerName | string | `host name` | |
+action_result.data.\*.data.\*.agentDomain | string | `domain` | |
+action_result.data.\*.data.\*.agentId | string | | |
+action_result.data.\*.data.\*.agentInfected | boolean | | True False |
+action_result.data.\*.data.\*.agentIsActive | boolean | | True False |
+action_result.data.\*.data.\*.agentIsDecommissioned | boolean | | True False |
+action_result.data.\*.data.\*.agentMachineType | string | | |
+action_result.data.\*.data.\*.agentNetworkStatus | string | | |
+action_result.data.\*.data.\*.agentOperationalState | string | | |
+action_result.data.\*.data.\*.agentOsType | string | | |
+action_result.data.\*.data.\*.agentUuid | string | | |
+action_result.data.\*.data.\*.agentVersion | string | | |
+action_result.data.\*.data.\*.createdAt | string | | |
+action_result.data.\*.data.\*.id | string | | |
+action_result.data.\*.data.\*.installedAt | string | | |
+action_result.data.\*.data.\*.name | string | | |
+action_result.data.\*.data.\*.osType | string | | |
+action_result.data.\*.data.\*.publisher | string | | |
+action_result.data.\*.data.\*.riskLevel | string | | |
+action_result.data.\*.data.\*.signed | boolean | | True False |
+action_result.data.\*.data.\*.size | numeric | | |
+action_result.data.\*.data.\*.type | string | | |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.computer_name | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get cves'
+
+Get known CVEs for applications that are installed on endpoints with Application Risk-enabled Agents
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+No parameters are required for this action
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.data.\*.data.\*.description | string | | |
+action_result.data.\*.data.\*.publishedAt | string | | |
+action_result.data.\*.data.\*.link | string | | |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.data.\*.data.\*.score | numeric | | |
+action_result.data.\*.data.\*.createdAt | string | | |
+action_result.data.\*.data.\*.riskLevel | string | | |
+action_result.data.\*.data.\*.cveId | string | | |
+action_result.data.\*.data.\*.id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get devicecontrol events'
+
+Get the data of Device Control events on Windows and macOS endpoints
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to get information | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.data.\*.data.\*.agentId | string | | |
+action_result.data.\*.data.\*.computerName | string | | |
+action_result.data.\*.data.\*.createdAt | string | | |
+action_result.data.\*.data.\*.deviceClass | string | | |
+action_result.data.\*.data.\*.deviceName | string | | |
+action_result.data.\*.data.\*.eventId | string | | |
+action_result.data.\*.data.\*.eventTime | string | | |
+action_result.data.\*.data.\*.eventType | string | | |
+action_result.data.\*.data.\*.id | string | | |
+action_result.data.\*.data.\*.interface | string | | |
+action_result.data.\*.data.\*.lastLoggedInUserName | string | `user name` | |
+action_result.data.\*.data.\*.lmpVersion | string | | |
+action_result.data.\*.data.\*.minorClass | string | | |
+action_result.data.\*.data.\*.productId | string | | |
+action_result.data.\*.data.\*.profileUuids | string | | |
+action_result.data.\*.data.\*.ruleId | string | | |
+action_result.data.\*.data.\*.serviceClass | string | | |
+action_result.data.\*.data.\*.uId | string | | |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.data.\*.data.\*.vendorId | string | | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get endpoint info'
+
+Get detailed information about an endpoint/agent
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to get information | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.data.\*.data.\*.agentVersion | string | | |
+action_result.data.\*.data.\*.scanStatus | string | | finished |
+action_result.data.\*.data.\*.scanStartedAt | string | | |
+action_result.data.\*.data.\*.scanFinishedAt | string | | |
+action_result.data.\*.data.\*.infected | boolean | | True False |
+action_result.data.\*.data.\*.isActive | boolean | | True False |
+action_result.data.\*.data.\*.isUpToDate | boolean | | True False |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.data.\*.data.\*.threatRebootRequired | boolean | | True False |
+action_result.data.\*.data.\*.networkStatus | string | | |
+action_result.data.\*.data.\*.activeThreats | numeric | | |
+action_result.data.\*.data.\*.domain | string | `domain` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'list firewall rules'
+
+Get the Firewall Control rules for a scope specified
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+No parameters are required for this action
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.data.\*.data.\*.action | string | | |
+action_result.data.\*.data.\*.application.type | string | | |
+action_result.data.\*.data.\*.application.values.\* | string | | |
+action_result.data.\*.data.\*.createdAt | string | | |
+action_result.data.\*.data.\*.creator | string | | |
+action_result.data.\*.data.\*.creatorId | string | | |
+action_result.data.\*.data.\*.description | string | | |
+action_result.data.\*.data.\*.direction | string | | |
+action_result.data.\*.data.\*.editable | boolean | | True False |
+action_result.data.\*.data.\*.id | string | | |
+action_result.data.\*.data.\*.localHost.type | string | | |
+action_result.data.\*.data.\*.localHost.values.\* | string | | |
+action_result.data.\*.data.\*.localPort.type | string | | |
+action_result.data.\*.data.\*.localPort.values.\* | numeric | | |
+action_result.data.\*.data.\*.location.type | string | | |
+action_result.data.\*.data.\*.location.values.\*.id | string | | |
+action_result.data.\*.data.\*.location.values.\*.name | string | | |
+action_result.data.\*.data.\*.location.values.\*.scope | string | | |
+action_result.data.\*.data.\*.name | string | `firewall rule name` | |
+action_result.data.\*.data.\*.order | numeric | | |
+action_result.data.\*.data.\*.osType | string | | |
+action_result.data.\*.data.\*.osTypes.\* | string | | |
+action_result.data.\*.data.\*.protocol | string | | |
+action_result.data.\*.data.\*.remoteHost.type | string | | |
+action_result.data.\*.data.\*.remoteHost.values.\* | string | | |
+action_result.data.\*.data.\*.remoteHosts.\*.type | string | | |
+action_result.data.\*.data.\*.remoteHosts.\*.values.\* | string | | |
+action_result.data.\*.data.\*.remotePort.type | string | | |
+action_result.data.\*.data.\*.remotePort.values.\* | numeric | | |
+action_result.data.\*.data.\*.ruleCategory | string | | |
+action_result.data.\*.data.\*.scope | string | | |
+action_result.data.\*.data.\*.scopeId | string | | |
+action_result.data.\*.data.\*.status | string | | |
+action_result.data.\*.data.\*.tag | string | | |
+action_result.data.\*.data.\*.tagIds.\* | string | | |
+action_result.data.\*.data.\*.tagNames.\* | string | | |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.summary.site_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get threat info'
+
+Get detailed information about a threat
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
+action_result.data.\*.data.\*.threatInfo.mitigationStatusDescription | string | | |
+action_result.data.\*.data.\*.threatInfo.threatName | string | | |
+action_result.data.\*.data.\*.threatInfo.confidenceLevel | string | | |
+action_result.data.\*.data.\*.threatInfo.incidentStatusDescription | string | | |
+action_result.data.\*.data.\*.threatInfo.analystVerdictDescription | string | | |
+action_result.data.\*.data.\*.threatInfo.createdAt | string | | |
+action_result.data.\*.data.\*.threatInfo.engines.\* | string | | |
+action_result.data.\*.data.\*.threatInfo.initiatedByDescription | string | | |
+action_result.data.\*.data.\*.threatInfo.classification | string | | |
+action_result.data.\*.data.\*.threatInfo.pendingActions | boolean | | True False |
+action_result.data.\*.data.\*.threatInfo.rebootRequired | boolean | | True False |
+action_result.data.\*.data.\*.threatInfo.failedActions | boolean | | True False |
+action_result.data.\*.data.\*.threatInfo.mitigatedPreemptively | boolean | | True False |
+action_result.data.\*.data.\*.threatInfo.externalTicketExists | boolean | | True False |
+action_result.data.\*.data.\*.threatInfo.sha1 | string | `sha1` | |
+action_result.data.\*.data.\*.threatInfo.automaticallyResolved | boolean | | True False |
+action_result.data.\*.data.\*.threatInfo.detectionType | string | | |
+action_result.data.\*.data.\*.threatInfo.filePath | string | `file path` | |
+action_result.data.\*.data.\*.threatInfo.maliciousProcessArguments | string | | |
+action_result.data.\*.data.\*.threatInfo.storyline | string | | |
+action_result.data.\*.data.\*.agentRealtimeInfo.agentComputerName | string | `host name` | |
+action_result.data.\*.data.\*.agentRealtimeInfo.agentVersion | string | | |
+action_result.data.\*.data.\*.agentRealtimeInfo.agentOsRevision | string | | |
+action_result.data.\*.data.\*.agentDetectionInfo.agentVersion | string | | |
+action_result.data.\*.data.\*.agentDetectionInfo.agentMitigationMode | string | | |
+action_result.data.\*.data.\*.mitigationStatus.\*.action | string | | |
+action_result.summary.s1_threat_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get threat notes'
+
+Get the threat notes
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
+action_result.data.\*.data.\*.createdAt | string | | |
+action_result.data.\*.data.\*.creator | string | | |
+action_result.data.\*.data.\*.creatorId | string | | |
+action_result.data.\*.data.\*.edited | boolean | | True False |
+action_result.data.\*.data.\*.id | string | | |
+action_result.data.\*.data.\*.text | string | | |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.summary.s1_threat_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'get threat timeline'
+
+Get a threat's timeline
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
+action_result.data.\*.data.\*.accountId | string | | |
+action_result.data.\*.data.\*.activityType | numeric | | |
+action_result.data.\*.data.\*.agentId | string | | |
+action_result.data.\*.data.\*.agentUpdatedVersion | string | | |
+action_result.data.\*.data.\*.createdAt | string | | |
+action_result.data.\*.data.\*.data.accountName | string | | |
+action_result.data.\*.data.\*.data.description | string | | |
+action_result.data.\*.data.\*.data.fileContentHash | string | `hash` | |
+action_result.data.\*.data.\*.data.fullScopeDetails | string | | |
+action_result.data.\*.data.\*.data.groupName | string | | |
+action_result.data.\*.data.\*.data.osFamily | string | | |
+action_result.data.\*.data.\*.data.scopeLevel | string | | |
+action_result.data.\*.data.\*.data.scopeName | string | | |
+action_result.data.\*.data.\*.data.siteName | string | | |
+action_result.data.\*.data.\*.data.username | string | `user name` | |
+action_result.data.\*.data.\*.groupId | string | | |
+action_result.data.\*.data.\*.hash | string | `hash` | |
+action_result.data.\*.data.\*.id | string | | |
+action_result.data.\*.data.\*.osFamily | string | | |
+action_result.data.\*.data.\*.primaryDescription | string | | |
+action_result.data.\*.data.\*.secondaryDescription | string | | |
+action_result.data.\*.data.\*.siteId | string | | |
+action_result.data.\*.data.\*.threatId | string | | |
+action_result.data.\*.data.\*.updatedAt | string | | |
+action_result.data.\*.data.\*.userId | string | | |
+action_result.summary.s1_threat_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'hash reputation'
+
+Get the reputation of a hash, given the required SHA1
+
+Type: **investigate** <br>
+Read only: **True**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**hash** | required | Hash of a file to get the reputation | string | `sha1` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.hash | string | `sha1` | |
+action_result.data.\*.data.rank | string | | |
+action_result.summary.hash | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'mitigate threat'
+
+Mitigate an identified threat
+
+Type: **generic** <br>
+Read only: **False**
+
+Mitigate threats such as <b>kill</b>, <b>quarantine</b>, <b>remediate</b>, or <b>rollback-remediation</b>.
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**s1_threat_id** | required | The threat ID | string | `sentinelone s1 threat id` |
+**action** | required | Allowed values include: kill, quarantine, un-quarantine, remediate and rollback-remediation | string | |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
+action_result.parameter.action | string | | |
+action_result.summary.s1_threat_id | string | | |
+action_result.summary.action | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'quarantine device'
+
+Quarantine an endpoint
+
+Type: **contain** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to quarantine | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'scan endpoint'
+
+Start a Full Disk Scan on endpoint/agent
+
+Type: **generic** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to scan | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'shutdown endpoint'
+
+Shutdown an endpoint
+
+Type: **generic** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to shutdown | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'unblock hash'
+
+Remove a hash from the global blocklist
+
+Type: **correct** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**hash** | required | Hash of a file to remove from the blocklist | string | `sha1` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.hash | string | `sha1` | |
+action_result.summary.hash | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'unquarantine device'
+
+Unquarantine an endpoint
+
+Type: **correct** <br>
+Read only: **False**
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**ip_hostname** | required | The IP or hostname of an endpoint to unquarantine | string | `host name` `ip` |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.ip_hostname | string | `host name` `ip` | |
+action_result.summary.ip_hostname | string | | |
+action_result.summary.agent_id | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -884,61 +989,11 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
 action_result.parameter.analyst_verdict | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'get threat timeline'
-
-Get a threat's timeline
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.data.\*.data.\*.accountId | string | | |
-action_result.data.\*.data.\*.activityType | string | | |
-action_result.data.\*.data.\*.agentId | string | | |
-action_result.data.\*.data.\*.agentUpdatedVersion | string | | |
-action_result.data.\*.data.\*.createdAt | string | | |
-action_result.data.\*.data.\*.data.accountName | string | | |
-action_result.data.\*.data.\*.data.description | string | | |
-action_result.data.\*.data.\*.data.fileContentHash | string | `hash` | |
-action_result.data.\*.data.\*.data.fullScopeDetails | string | | |
-action_result.data.\*.data.\*.data.groupName | string | | |
-action_result.data.\*.data.\*.data.osFamily | string | | |
-action_result.data.\*.data.\*.data.scopeLevel | string | | |
-action_result.data.\*.data.\*.data.scopeName | string | | |
-action_result.data.\*.data.\*.data.siteName | string | | |
-action_result.data.\*.data.\*.data.username | string | `user name` | |
-action_result.data.\*.data.\*.groupId | string | | |
-action_result.data.\*.data.\*.hash | string | `hash` | |
-action_result.data.\*.data.\*.id | string | | |
-action_result.data.\*.data.\*.osFamily | string | | |
-action_result.data.\*.data.\*.primaryDescription | string | | |
-action_result.data.\*.data.\*.secondaryDescription | string | | |
-action_result.data.\*.data.\*.siteId | boolean | | |
-action_result.data.\*.data.\*.threatId | string | | |
-action_result.data.\*.data.\*.updatedAt | string | | |
-action_result.data.\*.data.\*.userId | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
+action_result.summary.s1_threat_id | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
@@ -961,62 +1016,98 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 
 DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 --------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
 action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
 action_result.parameter.analyst_verdict | string | | |
 action_result.parameter.incident_status | string | | |
-action_result.data | string | | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
-summary.total_objects | numeric | | 1 |
-summary.total_objects_successful | numeric | | 1 |
-
-## action: 'download from cloud'
-
-Download threat file from cloud
-
-Type: **investigate** <br>
-Read only: **True**
-
-#### Action Parameters
-
-PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
---------- | -------- | ----------- | ---- | --------
-**s1_threat_id** | required | The S1 Threat ID for a specific threat | string | `sentinelone s1 threat id` |
-
-#### Action Output
-
-DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
---------- | ---- | -------- | --------------
-action_result.parameter.s1_threat_id | string | `sentinelone s1 threat id` | |
-action_result.data.\*.data.\*.fileName | string | `file name` | |
-action_result.data.\*.data.\*.downloadUrl | string | `url` | |
-action_result.status | string | | success failed |
-action_result.message | string | | |
-action_result.summary | string | | |
+action_result.summary.s1_threat_id | string | | |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'on poll'
 
-Callback action for the on_poll ingest functionality
+Ingest SentinelOne threats. Poll Now honors container count. Source ID, time filters, and artifact count are ignored.
 
 Type: **ingest** <br>
 Read only: **True**
+
+Callback action for the on_poll ingest functionality
 
 #### Action Parameters
 
 PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 --------- | -------- | ----------- | ---- | --------
-**container_id** | optional | Parameter Ignored in this app | string | |
-**start_time** | optional | Parameter Ignored in this app | numeric | |
-**end_time** | optional | Parameter Ignored in this app | numeric | |
-**container_count** | optional | Maximum number of container records to query for | numeric | |
-**artifact_count** | optional | Parameter Ignored in this app | numeric | |
+**start_time** | optional | Start of time range, in epoch time (milliseconds). | numeric | |
+**end_time** | optional | End of time range, in epoch time (milliseconds). | numeric | |
+**container_count** | optional | Maximum number of container records to query for. | numeric | |
+**artifact_count** | optional | Maximum number of artifact records to query for. | numeric | |
+**container_id** | optional | Comma-separated list of container IDs to limit the ingestion to. | string | |
 
 #### Action Output
 
 No Output
+
+## action: 'test connectivity'
+
+test connectivity
+
+Type: **test** <br>
+Read only: **True**
+
+Basic test for app.
+
+#### Action Parameters
+
+No parameters are required for this action
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
+
+## action: 'make request'
+
+Send an authenticated HTTP request to the configured SentinelOne console.
+
+Type: **generic** <br>
+Read only: **False**
+
+'make request' action for the app. Used to handle arbitrary HTTP requests with the app's asset
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**http_method** | required | The HTTP method to use for the request. | string | |
+**endpoint** | required | The endpoint to send the request to. | string | |
+**headers** | optional | The headers to send with the request (JSON object). An example is {'Content-Type': 'application/json'} | string | |
+**query_parameters** | optional | Parameters to append to the URL (JSON object or query string). An example is ?key=value&key2=value2 | string | |
+**body** | optional | The body to send with the request (JSON object). An example is {'key': 'value', 'key2': 'value2'} | string | |
+**timeout** | optional | The timeout for the request in seconds. | numeric | |
+**verify_ssl** | optional | Whether to verify the SSL certificate. Default is True. | boolean | |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.http_method | string | | |
+action_result.parameter.endpoint | string | | |
+action_result.parameter.headers | string | | |
+action_result.parameter.query_parameters | string | | |
+action_result.parameter.body | string | | |
+action_result.parameter.timeout | numeric | | |
+action_result.parameter.verify_ssl | boolean | | |
+action_result.data.\*.status_code | numeric | | 200 404 500 |
+action_result.data.\*.response_body | string | | {"key": "value"} |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ______________________________________________________________________
 
