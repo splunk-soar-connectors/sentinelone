@@ -29,8 +29,12 @@ class KennyLoggins:
         """Construct an instance of the Logging Object"""
         pass
 
-    def get_logger(self, app_name=None, file_name="kenny_loggins", log_level=logging.INFO, version="unknown"):
-        log_location = ("{}{}").format(os.path.sep, os.path.join("var", "log", "phantom", "apps", app_name))
+    def get_logger(
+        self, app_name=None, file_name="kenny_loggins", log_level=logging.INFO, version="unknown"
+    ):
+        log_location = ("{}{}").format(
+            os.path.sep, os.path.join("var", "log", "phantom", "apps", app_name)
+        )
         _log = logging.getLogger(f"{app_name}/{file_name}")
         _log.propogate = False
         _log.setLevel(log_level)
@@ -43,7 +47,9 @@ class KennyLoggins:
                 if not os.path.isdir(log_location):
                     os.makedirs(log_location)
                 output_file_name = os.path.join(log_location, (f"{file_name}.log"))
-                f_handle = handlers.RotatingFileHandler(output_file_name, maxBytes=25000000, backupCount=5)
+                f_handle = handlers.RotatingFileHandler(
+                    output_file_name, maxBytes=25000000, backupCount=5
+                )
                 f_handle.setFormatter(formatter)
                 if not len(_log.handlers):
                     _log.addHandler(f_handle)

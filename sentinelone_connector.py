@@ -43,7 +43,12 @@ class SentineloneConnector(BaseConnector):
         self._base_url = None
         self.HEADER = {"Content-Type": "application/json"}
         kl = KennyLoggins()
-        self._log = kl.get_logger(app_name="phsentinelone", file_name="connector", log_level=logging.DEBUG, version="2.2.0")
+        self._log = kl.get_logger(
+            app_name="phsentinelone",
+            file_name="connector",
+            log_level=logging.DEBUG,
+            version="2.2.0",
+        )
         self._log.info("initialize_client=complete")
 
     def _get_error_message_from_exception(self, e):
@@ -78,7 +83,10 @@ class SentineloneConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status Code {response.status_code}. Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status Code {response.status_code}. Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -106,10 +114,17 @@ class SentineloneConnector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             err_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {err_message}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {err_message}"
+                ),
+                None,
+            )
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
     def _process_response(self, r, action_result):
@@ -134,14 +149,23 @@ class SentineloneConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
         url = f"{self._base_url}{endpoint}"
         self._log.info(f"action=make_rest_call url={url}")
         try:
-            r = request_func(url, verify=config.get("verify_server_cert", True), timeout=120, **kwargs)
+            r = request_func(
+                url, verify=config.get("verify_server_cert", True), timeout=120, **kwargs
+            )
         except Exception as e:
             err_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {err_message}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {err_message}"
+                ),
+                resp_json,
+            )
         return self._process_response(r, action_result)
 
     def _handle_test_connectivity(self, param):
@@ -151,7 +175,12 @@ class SentineloneConnector(BaseConnector):
         header["Authorization"] = f"APIToken {self.token}"
         body = {"data": {"apiToken": self.token}}
         ret_val, _response = self._make_rest_call(
-            "/web/api/v2.1/accounts", action_result, params=None, headers=header, data=json.dumps(body), method="get"
+            "/web/api/v2.1/accounts",
+            action_result,
+            params=None,
+            headers=header,
+            data=json.dumps(body),
+            method="get",
         )
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -169,7 +198,9 @@ class SentineloneConnector(BaseConnector):
         try:
             site_ids = self._get_site_id(action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         if site_ids == "-1":
             return action_result.get_status()
         if site_ids:
@@ -182,7 +213,9 @@ class SentineloneConnector(BaseConnector):
                 header = self.HEADER
                 header["Authorization"] = f"APIToken {self.token}"
                 params = {"value": hash, "type": "black_hash"}
-                ret_val, response = self._make_rest_call("/web/api/v2.1/restrictions", action_result, headers=header, params=params)
+                ret_val, response = self._make_rest_call(
+                    "/web/api/v2.1/restrictions", action_result, headers=header, params=params
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.get_status()
                 try:
@@ -190,19 +223,33 @@ class SentineloneConnector(BaseConnector):
                         return action_result.set_status(phantom.APP_ERROR, "Hash already exists")
                     else:
                         body = {
-                            "data": {"description": description, "osType": os_family, "type": "black_hash", "value": hash, "source": "phantom"},
+                            "data": {
+                                "description": description,
+                                "osType": os_family,
+                                "type": "black_hash",
+                                "value": hash,
+                                "source": "phantom",
+                            },
                             "filter": {"siteIds": [site_id], "tenant": "true"},
                         }
                         ret_val, response = self._make_rest_call(
-                            "/web/api/v2.1/restrictions", action_result, headers=header, method="post", data=json.dumps(body)
+                            "/web/api/v2.1/restrictions",
+                            action_result,
+                            headers=header,
+                            method="post",
+                            data=json.dumps(body),
                         )
                         if phantom.is_fail(ret_val):
                             return action_result.get_status()
                 except Exception:
-                    return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Did not get proper response from the server"
+                    )
         else:
             action_result.set_status(phantom.APP_ERROR, "Site ID not found")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully added hash to Block List")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully added hash to Block List"
+        )
 
     def _handle_unblock_hash(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -214,7 +261,9 @@ class SentineloneConnector(BaseConnector):
         header["Authorization"] = f"APIToken {self.token}"
         hash_id = ""
         params = {"value": hash, "type": "black_hash"}
-        ret_val, response = self._make_rest_call("/web/api/v2.1/restrictions", action_result, headers=header, params=params)
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/restrictions", action_result, headers=header, params=params
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -224,19 +273,30 @@ class SentineloneConnector(BaseConnector):
             elif response.get("pagination", {}).get("totalItems") > 1:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    "Multiple IDs for {hash}: {total_items}".format(hash=hash, total_items=response["pagination"]["totalItems"]),
+                    "Multiple IDs for {hash}: {total_items}".format(
+                        hash=hash, total_items=response["pagination"]["totalItems"]
+                    ),
                 )
             else:
                 hash_id = response["data"][0]["id"]
                 body = {"data": {"ids": [hash_id], "type": "black_hash"}}
                 ret_val, response = self._make_rest_call(
-                    "/web/api/v2.1/restrictions", action_result, headers=header, data=json.dumps(body), params=params, method="delete"
+                    "/web/api/v2.1/restrictions",
+                    action_result,
+                    headers=header,
+                    data=json.dumps(body),
+                    params=params,
+                    method="delete",
                 )
                 if phantom.is_fail(ret_val):
-                    self.save_progress(f"Deleting Hash Failed.  Error: {action_result.get_message()}")
+                    self.save_progress(
+                        f"Deleting Hash Failed.  Error: {action_result.get_message()}"
+                    )
                     return action_result.get_status()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
 
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully deleted hash")
 
@@ -247,7 +307,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -269,10 +331,17 @@ class SentineloneConnector(BaseConnector):
                 },
             }
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/disconnect", action_result, params=None, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/disconnect",
+                action_result,
+                params=None,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Quarantine Device Failed.  Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Quarantine Device Failed.  Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
             if response.get("data", {}).get("affected") == 0:
                 return action_result.set_status(phantom.APP_ERROR, "Could not quarantine device")
@@ -285,7 +354,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -307,10 +378,17 @@ class SentineloneConnector(BaseConnector):
                 },
             }
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/connect", action_result, params=None, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/connect",
+                action_result,
+                params=None,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Unquarantine Device Failed.  Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Unquarantine Device Failed.  Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
             if response.get("data", {}).get("affected") == 0:
                 return action_result.set_status(phantom.APP_ERROR, "Could not unquarantine device")
@@ -333,7 +411,11 @@ class SentineloneConnector(BaseConnector):
             },
         }
         ret_val, response = self._make_rest_call(
-            f"/web/api/v2.1/threats/mitigate/{action}", action_result, headers=header, data=json.dumps(body), method="post"
+            f"/web/api/v2.1/threats/mitigate/{action}",
+            action_result,
+            headers=header,
+            data=json.dumps(body),
+            method="post",
         )
         if phantom.is_fail(ret_val):
             self.save_progress(f"Failed to mitigate threat. Error: {action_result.get_message()}")
@@ -342,9 +424,13 @@ class SentineloneConnector(BaseConnector):
         try:
             if response.get("data", {}).get("affected") == 0:
                 self.save_progress("Failed to mitigate threat. Threat ID not found")
-                return action_result.set_status(phantom.APP_ERROR, "Failed to mitigate threat. Threat ID not found")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Failed to mitigate threat. Threat ID not found"
+                )
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully mitigated threat")
 
     def _handle_abort_scan(self, param):
@@ -354,7 +440,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -370,7 +458,11 @@ class SentineloneConnector(BaseConnector):
             header["Authorization"] = f"APIToken {self.token}"
             body = {"data": {}, "filter": {"ids": ret_val}}
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/abort-scan", action_result, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/abort-scan",
+                action_result,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             self.save_progress(f"Ret_val: {ret_val}")
             if phantom.is_fail(ret_val):
@@ -387,7 +479,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -403,7 +497,11 @@ class SentineloneConnector(BaseConnector):
             header["Authorization"] = f"APIToken {self.token}"
             body = {"data": {}, "filter": {"ids": ret_val}}
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/initiate-scan", action_result, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/initiate-scan",
+                action_result,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             self.save_progress(f"Ret_val: {ret_val}")
             if phantom.is_fail(ret_val):
@@ -420,7 +518,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -436,11 +536,17 @@ class SentineloneConnector(BaseConnector):
             header["Authorization"] = f"APIToken {self.token}"
             body = {"data": {}, "filter": {"ids": ret_val}}
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/shutdown", action_result, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/shutdown",
+                action_result,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             self.save_progress(f"Ret_val: {ret_val}")
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Failed to shutdown endpoint. Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Failed to shutdown endpoint. Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
             if response.get("data", {}).get("affected") == 0:
                 return action_result.set_status(phantom.APP_ERROR, "Could not shutdown endpoint")
@@ -455,7 +561,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -472,11 +580,17 @@ class SentineloneConnector(BaseConnector):
             header["Authorization"] = f"APIToken {self.token}"
             body = {"data": {"message": message}, "filter": {"ids": ret_val}}
             ret_val, _response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/broadcast", action_result, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/broadcast",
+                action_result,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             self.save_progress(f"Ret_val: {ret_val}")
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Failed to broadcast message. Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Failed to broadcast message. Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -489,7 +603,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -507,7 +623,11 @@ class SentineloneConnector(BaseConnector):
             header["Authorization"] = f"APIToken {self.token}"
             body = {"data": {"files": [file_path], "password": password}}
             ret_val, _response = self._make_rest_call(
-                f"/web/api/v2.1/agents/{ret_val}/actions/fetch-files", action_result, headers=header, data=json.dumps(body), method="post"
+                f"/web/api/v2.1/agents/{ret_val}/actions/fetch-files",
+                action_result,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             self.save_progress(f"Ret_val: {ret_val}")
             # giving time to fetch file and generate download_url
@@ -529,7 +649,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -553,7 +675,9 @@ class SentineloneConnector(BaseConnector):
                 method="post",
             )
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Fetch firewall rules Failed.  Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Fetch firewall rules Failed.  Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched firewall rules")
 
@@ -564,7 +688,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -580,10 +706,17 @@ class SentineloneConnector(BaseConnector):
             header["Authorization"] = f"APIToken {self.token}"
             body = {"data": {"reportLog": "true", "reportMgmt": "true"}, "filter": {"ids": ret_val}}
             ret_val, _response = self._make_rest_call(
-                "/web/api/v2.1/agents/actions/firewall-logging", action_result, params=None, headers=header, data=json.dumps(body), method="post"
+                "/web/api/v2.1/agents/actions/firewall-logging",
+                action_result,
+                params=None,
+                headers=header,
+                data=json.dumps(body),
+                method="post",
             )
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Fetch firewall logs Failed.  Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Fetch firewall logs Failed.  Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched firewall logs")
 
@@ -594,7 +727,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -609,11 +744,15 @@ class SentineloneConnector(BaseConnector):
             header = self.HEADER
             header["Authorization"] = f"APIToken {self.token}"
             params = {"ids": [ret_val]}
-            ret_val, response = self._make_rest_call("/web/api/v2.1/agents", action_result, headers=header, params=params)
+            ret_val, response = self._make_rest_call(
+                "/web/api/v2.1/agents", action_result, headers=header, params=params
+            )
             action_result.add_data(response)
             self.save_progress(f"Ret_val: {ret_val}")
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Failed to get the endpoint information.  Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Failed to get the endpoint information.  Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -626,7 +765,9 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         params = {"ids": [s1_threat_id]}
-        ret_val, response = self._make_rest_call("/web/api/v2.1/threats", action_result, headers=header, params=params)
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/threats", action_result, headers=header, params=params
+        )
         action_result.add_data(response)
         self.save_progress(f"Ret_val: {ret_val}")
         if phantom.is_fail(ret_val):
@@ -642,7 +783,9 @@ class SentineloneConnector(BaseConnector):
             try:
                 ret_val = self._get_computer_name(ip_hostname, action_result)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Did not get proper response from the server"
+                )
             self.save_progress(f"Agent query: {ret_val}")
 
             if ret_val == "-1":
@@ -658,7 +801,9 @@ class SentineloneConnector(BaseConnector):
                 params = {"agentComputerName__contains": ret_val}
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
-        ret_val, response = self._make_rest_call("/web/api/v2.1/installed-applications", action_result, headers=header, params=params)
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/installed-applications", action_result, headers=header, params=params
+        )
         action_result.add_data(response)
         self.save_progress(f"Ret_val: {ret_val}")
         if phantom.is_fail(ret_val):
@@ -671,7 +816,9 @@ class SentineloneConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
-        ret_val, response = self._make_rest_call("/web/api/v2.1/installed-applications/cves", action_result, headers=header)
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/installed-applications/cves", action_result, headers=header
+        )
         action_result.add_data(response)
         self.save_progress(f"Ret_val: {ret_val}")
         if phantom.is_fail(ret_val):
@@ -688,7 +835,9 @@ class SentineloneConnector(BaseConnector):
         try:
             ret_val = self._get_agent_id(ip_hostname, action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         self.save_progress(f"Agent query: {ret_val}")
         if ret_val == "-1":
             return action_result.get_status()
@@ -703,11 +852,15 @@ class SentineloneConnector(BaseConnector):
             header = self.HEADER
             header["Authorization"] = f"APIToken {self.token}"
             params = {"agentIds": ret_val}
-            ret_val, response = self._make_rest_call("/web/api/v2.1/device-control/events", action_result, headers=header, params=params)
+            ret_val, response = self._make_rest_call(
+                "/web/api/v2.1/device-control/events", action_result, headers=header, params=params
+            )
             action_result.add_data(response)
             self.save_progress(f"Ret_val: {ret_val}")
             if phantom.is_fail(ret_val):
-                self.save_progress(f"Failed to get device control events.  Error: {action_result.get_message()}")
+                self.save_progress(
+                    f"Failed to get device control events.  Error: {action_result.get_message()}"
+                )
                 return action_result.get_status()
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -717,7 +870,9 @@ class SentineloneConnector(BaseConnector):
         try:
             site_ids = self._get_site_id(action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         if site_ids == "-1":
             return action_result.get_status()
         if site_ids:
@@ -728,17 +883,26 @@ class SentineloneConnector(BaseConnector):
                 header = self.HEADER
                 header["Authorization"] = f"APIToken {self.token}"
                 params = {"siteIds": site_id}
-                ret_val, response = self._make_rest_call("/web/api/v2.1/firewall-control", action_result, headers=header, params=params)
+                ret_val, response = self._make_rest_call(
+                    "/web/api/v2.1/firewall-control", action_result, headers=header, params=params
+                )
                 action_result.add_data(response)
                 self.save_progress(f"Ret_val: {ret_val}")
                 if phantom.is_fail(ret_val):
-                    self.save_progress(f"Failed to get firewall rules.  Error: {action_result.get_message()}")
+                    self.save_progress(
+                        f"Failed to get firewall rules.  Error: {action_result.get_message()}"
+                    )
                     return action_result.get_status()
                 next = True
                 while next:
                     if response.get("pagination", {}).get("nextCursor") is not None:
                         params["cursor"] = response["pagination"]["nextCursor"]
-                        ret_val, response = self._make_rest_call("/web/api/v2.1/firewall-control", action_result, headers=header, params=params)
+                        ret_val, response = self._make_rest_call(
+                            "/web/api/v2.1/firewall-control",
+                            action_result,
+                            headers=header,
+                            params=params,
+                        )
                         action_result.add_data(response)
                     else:
                         next = False
@@ -760,7 +924,9 @@ class SentineloneConnector(BaseConnector):
         try:
             site_ids = self._get_site_id(action_result)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         if site_ids == "-1":
             return action_result.get_status()
 
@@ -791,16 +957,24 @@ class SentineloneConnector(BaseConnector):
                 if tag_ids is not None or len(tag_ids) > 0:
                     tag_ids = [value.strip() for value in tag_ids.split(",") if value.strip()]
                     if not tag_ids:
-                        return action_result.set_status(phantom.APP_ERROR, SENTINELONE_ERROR_INVALID_FIELD.format(key="tag_ids"))
+                        return action_result.set_status(
+                            phantom.APP_ERROR, SENTINELONE_ERROR_INVALID_FIELD.format(key="tag_ids")
+                        )
                     body["data"]["tagIds"] = tag_ids
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/firewall-control", action_result, headers=header, method="post", data=json.dumps(body)
+                "/web/api/v2.1/firewall-control",
+                action_result,
+                headers=header,
+                method="post",
+                data=json.dumps(body),
             )
             action_result.add_data(response)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully created firewall rule")
 
     def _handle_hash_reputation(self, param):
@@ -811,11 +985,17 @@ class SentineloneConnector(BaseConnector):
         summary["hash"] = hash
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
-        ret_val, response = self._make_rest_call(f"/web/api/v2.1/hashes/{quote(str(hash), safe='')}/reputation", action_result, headers=header)
+        ret_val, response = self._make_rest_call(
+            f"/web/api/v2.1/hashes/{quote(str(hash), safe='')}/reputation",
+            action_result,
+            headers=header,
+        )
         action_result.add_data(response)
         self.save_progress(f"Ret_val: {ret_val}")
         if phantom.is_fail(ret_val):
-            self.save_progress(f"Failed to get hash reputation.  Error: {action_result.get_message()}")
+            self.save_progress(
+                f"Failed to get hash reputation.  Error: {action_result.get_message()}"
+            )
             return action_result.get_status()
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -828,7 +1008,9 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         ret_val, response = self._make_rest_call(
-            f"/web/api/v2.1/threats/{quote(str(s1_threat_id), safe='')}/notes", action_result, headers=header
+            f"/web/api/v2.1/threats/{quote(str(s1_threat_id), safe='')}/notes",
+            action_result,
+            headers=header,
         )
         self.save_progress(f"Ret_val: {ret_val}")
         if phantom.is_fail(ret_val):
@@ -849,18 +1031,28 @@ class SentineloneConnector(BaseConnector):
         header["Authorization"] = f"APIToken {self.token}"
         s1_threat_ids = [value.strip() for value in s1_threat_ids.split(",") if value.strip()]
         if not s1_threat_ids:
-            return action_result.set_status(phantom.APP_ERROR, SENTINELONE_ERROR_INVALID_FIELD.format(key="s1_threat_ids"))
+            return action_result.set_status(
+                phantom.APP_ERROR, SENTINELONE_ERROR_INVALID_FIELD.format(key="s1_threat_ids")
+            )
         try:
             body = {"data": {"text": note}, "filter": {"ids": s1_threat_ids, "tenant": "true"}}
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/threats/notes", action_result, headers=header, method="post", data=json.dumps(body)
+                "/web/api/v2.1/threats/notes",
+                action_result,
+                headers=header,
+                method="post",
+                data=json.dumps(body),
             )
             action_result.add_data(response)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully added note to multiple threats")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully added note to multiple threats"
+        )
 
     def _handle_export_threat_timeline(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -872,10 +1064,16 @@ class SentineloneConnector(BaseConnector):
         if threat_id_found == "-1":
             return action_result.set_status(phantom.APP_ERROR, "Threat ID is invalid")
         try:
-            action_result.add_data(f"{self._base_url}/web/api/v2.1/export/threats/{quote(str(s1_threat_id), safe='')}/timeline")
+            action_result.add_data(
+                f"{self._base_url}/web/api/v2.1/export/threats/{quote(str(s1_threat_id), safe='')}/timeline"
+            )
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully exported threat timeline")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully exported threat timeline"
+        )
 
     def _handle_export_mitigation_report(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -897,8 +1095,12 @@ class SentineloneConnector(BaseConnector):
             if report_id == "-1":
                 return action_result.get_status()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully exported mitigation report")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully exported mitigation report"
+        )
 
     def _handle_export_threats(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -909,7 +1111,9 @@ class SentineloneConnector(BaseConnector):
                 try:
                     ret_val = self._get_agent_id(ip_hostname, action_result)
                 except Exception:
-                    return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Did not get proper response from the server"
+                    )
                 self.save_progress(f"Agent query: {ret_val}")
 
                 if ret_val == "-1":
@@ -917,17 +1121,23 @@ class SentineloneConnector(BaseConnector):
                 elif ret_val == "0":
                     return action_result.set_status(phantom.APP_ERROR, "Endpoint not found")
                 elif ret_val == "99":
-                    return action_result.set_status(phantom.APP_ERROR, "More than one endpoint found")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "More than one endpoint found"
+                    )
                 else:
                     summary = action_result.update_summary({})
                     summary["ip_hostname"] = ip_hostname
                     summary["agent_id"] = ret_val
-                action_result.add_data(f"{self._base_url}/web/api/v2.1/threats/export?agentIds={ret_val}")
+                action_result.add_data(
+                    f"{self._base_url}/web/api/v2.1/threats/export?agentIds={ret_val}"
+                )
             else:
                 action_result.add_data(f"{self._base_url}/web/api/v2.1/threats/export")
                 return action_result.set_status(phantom.APP_SUCCESS, "Action executed successfully")
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully exported threats")
 
     def _handle_fetch_threat_file(self, param):
@@ -940,18 +1150,29 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         try:
-            body = {"data": {"password": password}, "filter": {"ids": s1_threat_id, "tenant": "true"}}
+            body = {
+                "data": {"password": password},
+                "filter": {"ids": s1_threat_id, "tenant": "true"},
+            }
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/threats/fetch-file", action_result, headers=header, method="post", data=json.dumps(body)
+                "/web/api/v2.1/threats/fetch-file",
+                action_result,
+                headers=header,
+                method="post",
+                data=json.dumps(body),
             )
             action_result.add_data(response)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
         # giving time to fetch file and generate download_url
         time.sleep(30)
-        threat_file_download_endpoint = self._get_threat_file_download_url(s1_threat_id, action_result)
+        threat_file_download_endpoint = self._get_threat_file_download_url(
+            s1_threat_id, action_result
+        )
         if threat_file_download_endpoint == "-1":
             return action_result.get_status()
         threat_file_download_url = f"{self._base_url}/web/api/v2.1{threat_file_download_endpoint}"
@@ -971,18 +1192,31 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         try:
-            body = {"data": {"analystVerdict": analyst_verdict}, "filter": {"ids": s1_threat_id, "tenant": "true"}}
+            body = {
+                "data": {"analystVerdict": analyst_verdict},
+                "filter": {"ids": s1_threat_id, "tenant": "true"},
+            }
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/threats/analyst-verdict", action_result, headers=header, method="post", data=json.dumps(body)
+                "/web/api/v2.1/threats/analyst-verdict",
+                action_result,
+                headers=header,
+                method="post",
+                data=json.dumps(body),
             )
             action_result.add_data(response)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
             if response.get("data", {}).get("affected") == 0:
-                return action_result.set_status(phantom.APP_ERROR, "Given analyst verdict is already present")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Given analyst verdict is already present"
+                )
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully updated threat analyst verdict")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully updated threat analyst verdict"
+        )
 
     def _handle_get_threat_timeline(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -997,7 +1231,9 @@ class SentineloneConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, "Threat ID is invalid")
         else:
             ret_val, response = self._make_rest_call(
-                f"/web/api/v2.1/threats/{quote(str(s1_threat_id), safe='')}/timeline", action_result, headers=header
+                f"/web/api/v2.1/threats/{quote(str(s1_threat_id), safe='')}/timeline",
+                action_result,
+                headers=header,
             )
             action_result.add_data(response)
             self.save_progress(f"Ret_val: {ret_val}")
@@ -1035,16 +1271,26 @@ class SentineloneConnector(BaseConnector):
                 "filter": {"ids": s1_threat_id, "tenant": "true"},
             }
             ret_val, response = self._make_rest_call(
-                "/web/api/v2.1/threats/incident", action_result, headers=header, method="post", data=json.dumps(body)
+                "/web/api/v2.1/threats/incident",
+                action_result,
+                headers=header,
+                method="post",
+                data=json.dumps(body),
             )
             action_result.add_data(response)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
             if response.get("data", {}).get("affected") == 0:
-                return action_result.set_status(phantom.APP_ERROR, "Given threat incident status is already present")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Given threat incident status is already present"
+                )
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully updated threat incident status")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully updated threat incident status"
+        )
 
     def _handle_download_from_cloud(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -1056,14 +1302,20 @@ class SentineloneConnector(BaseConnector):
         header["Authorization"] = f"APIToken {self.token}"
         try:
             ret_val, response = self._make_rest_call(
-                f"/web/api/v2.1/threats/{quote(str(s1_threat_id), safe='')}/download-from-cloud", action_result, headers=header
+                f"/web/api/v2.1/threats/{quote(str(s1_threat_id), safe='')}/download-from-cloud",
+                action_result,
+                headers=header,
             )
             action_result.add_data(response)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server")
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully downloaded threat file from cloud")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully downloaded threat file from cloud"
+        )
 
     def _get_threat_file_download_url(self, search_text, action_result):
         header = self.HEADER
@@ -1093,7 +1345,9 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         params = {"ids": search_text}
-        ret_val, response = self._make_rest_call("/web/api/v2.1/threats", action_result, headers=header, params=params, method="get")
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/threats", action_result, headers=header, params=params, method="get"
+        )
         if phantom.is_fail(ret_val):
             return str(-1)
         try:
@@ -1107,7 +1361,9 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         params = {"ids": search_text}
-        ret_val, response = self._make_rest_call("/web/api/v2.1/threats", action_result, headers=header, params=params, method="get")
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/threats", action_result, headers=header, params=params, method="get"
+        )
         if phantom.is_fail(ret_val):
             return str(-1)
         try:
@@ -1121,7 +1377,10 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         report_id, response = self._make_rest_call(
-            f"/web/api/v2.1/private/threats/{quote(str(search_text), safe='')}/analysis", action_result, headers=header, method="get"
+            f"/web/api/v2.1/private/threats/{quote(str(search_text), safe='')}/analysis",
+            action_result,
+            headers=header,
+            method="get",
         )
         if phantom.is_fail(report_id):
             return str(-1)
@@ -1136,7 +1395,9 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         params = {"query": search_text}
-        ret_val, response = self._make_rest_call("/web/api/v2.1/agents", action_result, headers=header, params=params, method="get")
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/agents", action_result, headers=header, params=params, method="get"
+        )
         if phantom.is_fail(ret_val):
             return str(-1)
         endpoints_found = len(response["data"])
@@ -1152,7 +1413,9 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         params = {"query": search_text}
-        ret_val, response = self._make_rest_call("/web/api/v2.1/agents", action_result, headers=header, params=params, method="get")
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/agents", action_result, headers=header, params=params, method="get"
+        )
         if phantom.is_fail(ret_val):
             return str(-1)
         endpoints_found = len(response["data"])
@@ -1167,7 +1430,9 @@ class SentineloneConnector(BaseConnector):
     def _get_site_id(self, action_result):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
-        site_id, response = self._make_rest_call("/web/api/v2.1/sites", action_result, headers=header, method="get")
+        site_id, response = self._make_rest_call(
+            "/web/api/v2.1/sites", action_result, headers=header, method="get"
+        )
         if phantom.is_fail(site_id):
             return str(-1)
         try:
@@ -1184,7 +1449,10 @@ class SentineloneConnector(BaseConnector):
         header = self.HEADER
         header["Authorization"] = f"APIToken {self.token}"
         download_id, response = self._make_rest_call(
-            "/web/api/v2.1/activities?limit=100&sortBy=createdAt&sortOrder=desc&skip=0", action_result, headers=header, method="get"
+            "/web/api/v2.1/activities?limit=100&sortBy=createdAt&sortOrder=desc&skip=0",
+            action_result,
+            headers=header,
+            method="get",
         )
         if phantom.is_fail(download_id):
             return str(-1)
@@ -1193,7 +1461,10 @@ class SentineloneConnector(BaseConnector):
             self.save_progress(f"Endpoints found: {download_id_found!s}")
             action_result.add_data(response)
             for i in range(100):
-                if response["data"][i]["agentId"] != " " and response["data"][i]["data"]["downloadUrl"] != " ":
+                if (
+                    response["data"][i]["agentId"] != " "
+                    and response["data"][i]["data"]["downloadUrl"] != " "
+                ):
                     return response["data"][i]["data"]["downloadUrl"]
         except KeyError:
             return action_result.set_status(phantom.APP_ERROR, "Error fetching download ids")
@@ -1211,9 +1482,14 @@ class SentineloneConnector(BaseConnector):
             start_time = end_time - SENTINELONE_24_HOUR_GAP
         else:
             start_time = self._state.get("last_ingestion_time", end_time - SENTINELONE_24_HOUR_GAP)
-        self._log.info(f"action=on_poll start_time={start_time} end_time={end_time} container_count={container_count}")
+        self._log.info(
+            f"action=on_poll start_time={start_time} end_time={end_time} container_count={container_count}"
+        )
         response_status, threats_list = self._get_alerts(
-            action_result=action_result, start_time=start_time, end_time=end_time, max_limit=container_count
+            action_result=action_result,
+            start_time=start_time,
+            end_time=end_time,
+            max_limit=container_count,
         )
         if phantom.is_fail(response_status):
             return action_result.get_status()
@@ -1225,9 +1501,13 @@ class SentineloneConnector(BaseConnector):
             container_id = self._create_container(threat)
             if not container_id:
                 continue
-            artifacts_creation_status, artifacts_creation_message = self._create_artifacts(threat=threat, container_id=container_id)
+            artifacts_creation_status, artifacts_creation_message = self._create_artifacts(
+                threat=threat, container_id=container_id
+            )
             if phantom.is_fail(artifacts_creation_status):
-                self.debug_print(f"Error while creating artifacts for container with ID {container_id}. {artifacts_creation_message}")
+                self.debug_print(
+                    f"Error while creating artifacts for container with ID {container_id}. {artifacts_creation_message}"
+                )
         self._state["first_run"] = False
         self._state["last_ingestion_time"] = end_time
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -1239,11 +1519,20 @@ class SentineloneConnector(BaseConnector):
         header["Authorization"] = f"APIToken {self.token}"
         s1_start_time = datetime.fromtimestamp(start_time).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
         s1_end_time = datetime.fromtimestamp(end_time).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
-        if max_limit > SENTINELONE_MAX_CONTAINER_COUNT or max_limit < SENTINELONE_MIN_CONTAINER_COUNT:
+        if (
+            max_limit > SENTINELONE_MAX_CONTAINER_COUNT
+            or max_limit < SENTINELONE_MIN_CONTAINER_COUNT
+        ):
             max_limit = SENTINELONE_MAX_CONTAINER_COUNT
-        params = {"createdAt__gte": s1_start_time, "createdAt__lte": s1_end_time, "limit": max_limit}
+        params = {
+            "createdAt__gte": s1_start_time,
+            "createdAt__lte": s1_end_time,
+            "limit": max_limit,
+        }
         self.debug_print(f"Maximum number of containers to ingest:{max_limit}")
-        ret_val, response = self._make_rest_call("/web/api/v2.1/threats", action_result=action_result, headers=header, params=params)
+        ret_val, response = self._make_rest_call(
+            "/web/api/v2.1/threats", action_result=action_result, headers=header, params=params
+        )
         if phantom.is_fail(ret_val):
             return (action_result.get_status(), None)
         try:
@@ -1251,13 +1540,20 @@ class SentineloneConnector(BaseConnector):
             nextCursor = response.get("pagination", {}).get("nextCursor")
             params["cursor"] = response["pagination"]["nextCursor"]
             while nextCursor is not None:
-                ret_val, response = self._make_rest_call("/web/api/v2.1/threats", action_result=action_result, headers=header, params=params)
+                ret_val, response = self._make_rest_call(
+                    "/web/api/v2.1/threats",
+                    action_result=action_result,
+                    headers=header,
+                    params=params,
+                )
                 self.save_progress(f"Response: {response}, Ret_val: {ret_val}")
                 threats_list += response.get("data")
                 nextCursor = response.get("pagination", {}).get("nextCursor")
                 params["cursor"] = response["pagination"]["nextCursor"]
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Did not get proper response from the server"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Did not get proper response from the server"
+            ), None
         self.save_progress(f"Total threats found: {len(threats_list)}")
         return (phantom.APP_SUCCESS, threats_list)
 
@@ -1268,7 +1564,9 @@ class SentineloneConnector(BaseConnector):
         """
         container_dict = dict()
         self._log.info(f"action=create_container threat={json.dumps(threat)}")
-        agent_computer_name = threat.get("agentRealtimeInfo", {}).get("agentComputerName") or "unknown"
+        agent_computer_name = (
+            threat.get("agentRealtimeInfo", {}).get("agentComputerName") or "unknown"
+        )
         confidence_level = threat.get("threatInfo", {}).get("confidenceLevel")
         s1_threat_id = threat.get("threatInfo", {}).get("threatId")
         threat_name = threat.get("threatInfo", {}).get("threatName")
@@ -1282,10 +1580,14 @@ class SentineloneConnector(BaseConnector):
         container_dict["severity"] = severity
         tags = {"identified_at": threat.get("threatInfo", {}).get("identifiedAt")}
         container_dict["tags"] = [(f"{x}={tags[x]}") for x in tags if tags[x] is not None]
-        container_creation_status, container_creation_message, container_id = self.save_container(container=container_dict)
+        container_creation_status, container_creation_message, container_id = self.save_container(
+            container=container_dict
+        )
         if phantom.is_fail(container_creation_status):
             self.debug_print(container_creation_message)
-            self.save_progress(f"Error while creating container for threat {threat_name}. {container_creation_message}")
+            self.save_progress(
+                f"Error while creating container for threat {threat_name}. {container_creation_message}"
+            )
             return
         else:
             return container_id
@@ -1297,8 +1599,12 @@ class SentineloneConnector(BaseConnector):
         :return: status(success/failure), message
         """
         artifacts_list = []
-        self._log.info(f"action=create_artifacts threat={json.dumps(threat)} container_id={container_id}")
-        agent_computer_name = threat.get("agentRealtimeInfo", {}).get("agentComputerName") or "unknown"
+        self._log.info(
+            f"action=create_artifacts threat={json.dumps(threat)} container_id={container_id}"
+        )
+        agent_computer_name = (
+            threat.get("agentRealtimeInfo", {}).get("agentComputerName") or "unknown"
+        )
         confidence_level = threat.get("threatInfo", {}).get("confidenceLevel")
         s1_threat_id = threat.get("threatInfo", {}).get("threatId")
         threat_name = threat.get("threatInfo", {}).get("threatName")
