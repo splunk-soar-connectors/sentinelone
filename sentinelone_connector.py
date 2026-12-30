@@ -27,7 +27,7 @@ from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from sentinelone_consts import *
+import sentinelone_consts as consts
 from sentinelone_utilities import KennyLoggins, logging
 
 
@@ -59,7 +59,7 @@ class SentineloneConnector(BaseConnector):
         """
 
         error_code = None
-        error_message = ERROR_MESSAGE_UNAVAILABLE
+        error_message = consts.ERROR_MESSAGE_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -958,7 +958,8 @@ class SentineloneConnector(BaseConnector):
                     tag_ids = [value.strip() for value in tag_ids.split(",") if value.strip()]
                     if not tag_ids:
                         return action_result.set_status(
-                            phantom.APP_ERROR, SENTINELONE_ERROR_INVALID_FIELD.format(key="tag_ids")
+                            phantom.APP_ERROR,
+                            consts.SENTINELONE_ERROR_INVALID_FIELD.format(key="tag_ids"),
                         )
                     body["data"]["tagIds"] = tag_ids
             ret_val, response = self._make_rest_call(
@@ -1032,7 +1033,8 @@ class SentineloneConnector(BaseConnector):
         s1_threat_ids = [value.strip() for value in s1_threat_ids.split(",") if value.strip()]
         if not s1_threat_ids:
             return action_result.set_status(
-                phantom.APP_ERROR, SENTINELONE_ERROR_INVALID_FIELD.format(key="s1_threat_ids")
+                phantom.APP_ERROR,
+                consts.SENTINELONE_ERROR_INVALID_FIELD.format(key="s1_threat_ids"),
             )
         try:
             body = {"data": {"text": note}, "filter": {"ids": s1_threat_ids, "tenant": "true"}}
@@ -1479,9 +1481,11 @@ class SentineloneConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
         end_time = int(time.time())
         if self.is_poll_now() or self._state.get("first_run", True):
-            start_time = end_time - SENTINELONE_24_HOUR_GAP
+            start_time = end_time - consts.SENTINELONE_24_HOUR_GAP
         else:
-            start_time = self._state.get("last_ingestion_time", end_time - SENTINELONE_24_HOUR_GAP)
+            start_time = self._state.get(
+                "last_ingestion_time", end_time - consts.SENTINELONE_24_HOUR_GAP
+            )
         self._log.info(
             f"action=on_poll start_time={start_time} end_time={end_time} container_count={container_count}"
         )
@@ -1520,10 +1524,10 @@ class SentineloneConnector(BaseConnector):
         s1_start_time = datetime.fromtimestamp(start_time).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
         s1_end_time = datetime.fromtimestamp(end_time).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
         if (
-            max_limit > SENTINELONE_MAX_CONTAINER_COUNT
-            or max_limit < SENTINELONE_MIN_CONTAINER_COUNT
+            max_limit > consts.SENTINELONE_MAX_CONTAINER_COUNT
+            or max_limit < consts.SENTINELONE_MIN_CONTAINER_COUNT
         ):
-            max_limit = SENTINELONE_MAX_CONTAINER_COUNT
+            max_limit = consts.SENTINELONE_MAX_CONTAINER_COUNT
         params = {
             "createdAt__gte": s1_start_time,
             "createdAt__lte": s1_end_time,
@@ -1679,7 +1683,9 @@ class SentineloneConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, SENTINELONE_VAULT_STATE_FILE_CORRUPT_ERROR)
+            return self.set_status(
+                phantom.APP_ERROR, consts.SENTINELONE_VAULT_STATE_FILE_CORRUPT_ERROR
+            )
 
         self._log.info(f"action=initialize state={self._state}")
         config = self.get_config()
