@@ -68,7 +68,7 @@ class SentineloneConnector(BaseConnector):
                     error_message = e.args[1]
                 elif len(e.args) == 1:
                     error_message = e.args[0]
-        except:
+        except BaseException:
             pass
 
         if not error_code:
@@ -101,7 +101,7 @@ class SentineloneConnector(BaseConnector):
             split_lines = error_text.split("\n")
             split_lines = [x.strip() for x in split_lines if x.strip()]
             error_text = "\n".join(split_lines)
-        except:
+        except BaseException:
             error_text = "Cannot parse error details"
 
         message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
