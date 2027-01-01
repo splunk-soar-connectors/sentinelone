@@ -1,4 +1,4 @@
-# File: sentinelone_view.py
+# This source file is sentinelone_view.py.
 #
 # Copyright SentinelOne 2018-2026
 #

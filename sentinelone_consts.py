@@ -1,4 +1,4 @@
-# File: sentinelone_consts.py
+# This source file is sentinelone_consts.py.
 # Copyright (c) SentinelOne, 2018-2026
 
 

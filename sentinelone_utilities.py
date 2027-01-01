@@ -1,4 +1,4 @@
-# File: sentinelone_utilities.py
+# This source file is sentinelone_utilities.py.
 # Copyright (c) SentinelOne, 2018-2026
 
 

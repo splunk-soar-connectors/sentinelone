@@ -1,4 +1,4 @@
-# File: sentinelone_connector.py
+# This source file is sentinelone_connector.py.
 # Copyright (c) SentinelOne, 2018-2026
 
 
